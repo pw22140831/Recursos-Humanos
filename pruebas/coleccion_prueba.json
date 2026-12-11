@@ -1,33 +1,66 @@
 {
   "client": "Thunder Client",
-  "collectionName": "Proyecto SOA - Recursos Humanos",
-  "dateExported": "2026-12-01",
+  "collectionName": "Proyecto SOA - Recursos Humanos (Completo)",
+  "dateExported": "2026-12-11",
   "requests": [
     {
-      "name": "1. Happy Path - Procesar Nomina",
+      "name": "1A. Happy Path - Dispersar Nomina Empleado 1 (Periodo 1)",
       "url": "http://localhost:8003/nominas/procesar",
       "method": "POST",
       "body": {
         "type": "json",
-        "raw": "{\n  \"empleado_id\": 1,\n  \"periodo_id\": 1,\n  \"simular_fallo_pago\": false\n}"
+        "raw": "{\n  \"empleado_id\": 1,\n  \"periodo_id\": 1,\n  \"bono\": 500,\n  \"simular_fallo_pago\": false\n}"
       }
     },
     {
-      "name": "2. Rollback Distribuido - Fallo de Pago",
+      "name": "1B. Control Individual - Dispersar Mismo Periodo 1 a Empleado 2",
       "url": "http://localhost:8003/nominas/procesar",
       "method": "POST",
       "body": {
         "type": "json",
-        "raw": "{\n  \"empleado_id\": 2,\n  \"periodo_id\": 2,\n  \"simular_fallo_pago\": true\n}"
+        "raw": "{\n  \"empleado_id\": 2,\n  \"periodo_id\": 1,\n  \"bono\": 0,\n  \"simular_fallo_pago\": false\n}"
       }
     },
     {
-      "name": "2b. Verificar Periodo Compensado (DISPONIBLE)",
+      "name": "1C. Validacion Anti-Duplicados - Repetir Periodo 1 a Empleado 1 (Error 400)",
+      "url": "http://localhost:8003/nominas/procesar",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"empleado_id\": 1,\n  \"periodo_id\": 1,\n  \"bono\": 0,\n  \"simular_fallo_pago\": false\n}"
+      }
+    },
+    {
+      "name": "2A. Rollback Distribuido - Fallo Bancario Simulado (Periodo 2)",
+      "url": "http://localhost:8003/nominas/procesar",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"empleado_id\": 2,\n  \"periodo_id\": 2,\n  \"bono\": 0,\n  \"simular_fallo_pago\": true\n}"
+      }
+    },
+    {
+      "name": "2B. Verificar Periodo Compensado (Debe seguir DISPONIBLE)",
       "url": "http://localhost:8001/periodos/2",
       "method": "GET"
     },
     {
-      "name": "4. Tolerancia a Fallos - Forzar Mensaje a DLQ",
+      "name": "3A. Consultar Transferencias SPEI (:8004)",
+      "url": "http://localhost:8004/pagos",
+      "method": "GET"
+    },
+    {
+      "name": "3B. Consultar Recibos CFDI Timbrados (:8005)",
+      "url": "http://localhost:8005/recibos",
+      "method": "GET"
+    },
+    {
+      "name": "3C. Consultar Bitacora de Auditoria (:8006)",
+      "url": "http://localhost:8006/auditoria",
+      "method": "GET"
+    },
+    {
+      "name": "4. Tolerancia a Fallos - Forzar Mensaje Corrupto a DLQ",
       "url": "http://localhost:8003/pruebas/enviar-mensaje-dlq",
       "method": "POST"
     }
