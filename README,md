@@ -1,0 +1,42 @@
+# Sistema Distribuido de Gestión de Nómina y Recursos Humanos (SOA)
+
+## 1. Datos del alumno
+- **Nombre:** Andrea Macedo Hernández
+- **Matrícula:** 22140831
+
+## 2. Descripción y Arquitectura del Sistema
+Solución basada en **Arquitectura Orientada a Servicios (SOA) / Microservicios** enfocada en la **Gestión de Personal y Dispersión de Nómina en Recursos Humanos**. Implementa:
+- **Database-per-Service:** Bases de datos SQLite independientes por cada microservicio que requiere persistencia.
+- **Orquestación Síncrona con Patrón Saga y Rollback:** El Orquestador coordina el bloqueo temporal del periodo quincenal (`DISPONIBLE` - `PROCESANDO`), valida que el colaborador no tenga un pago duplicado en ese periodo, ejecuta la dispersión bancaria SPEI y realiza la compensación automática (`liberar`) si el banco rechaza la operación.
+- **Mensajería Asíncrona con RabbitMQ y DLQ:** Publicación de eventos en `rh_nomina_exchange` (`topic`) consumidos en paralelo por los workers de timbrado CFDI y bitácora de auditoría, con reintentos y enrutamiento a **Dead Letter Queues (DLQ)**.
+- **Portal Web de Recursos Humanos:** Interfaz gráfica en `frontend/index.html` para administrar colaboradores (CRUD), visualizar el estatus individual de quincenas por empleado, dispersar pagos y auditar comprobantes, transferencias y bitácora en tiempo real.
+
+### Diagrama de Arquitectura
+```mermaid
+flowchart LR
+    Client["Portal Web RH (frontend/index.html) / Swagger"] -->|POST /nominas/procesar| S3["Servicio 3: Orquestador (:8003)"]
+    Client <-->|CRUD /empleados| S2["Servicio 2: Empleados (:8002)"]
+    Client -->|GET /periodos, /pagos, /recibos, /auditoria| Sincrono
+
+    subgraph Sincrono ["Flujo Síncrono HTTP + Saga Rollback"]
+        S3 <-->|"GET /empleados/{id}"| S2
+        S3 <-->|"PATCH /bloquear & /liberar"| S1["Servicio 1: Periodos (:8001)"]
+        S3 <-->|"GET /pagos & POST /pagos/dispersar"| S4["Servicio 4: Pagos SPEI (:8004)"]
+    end
+
+    S1 --- DB1[("servicio_1.db")]
+    S2 --- DB2[("servicio_2.db")]
+    S4 --- DB4[("servicio_4.db")]
+
+    subgraph Asincrono ["Flujo Asíncrono RabbitMQ + DLQ"]
+        S3 -->|"Publish: nomina.pagada"| EX{{"Exchange: rh_nomina_exchange (topic)"}}
+        EX -->|"RK: nomina.pagada"| Q1["cola_recibos_nomina"]
+        EX -->|"RK: nomina.pagada"| Q2["cola_auditoria_rh"]
+        Q1 --> S5["Servicio 5: Worker A Recibos CFDI (:8005)"]
+        Q2 --> S6["Servicio 6: Worker B Auditoría RH (:8006)"]
+        Q1 -.->|"NACK / 3 Reintentos"| DLX1{{"rh_nomina_dlx"}} --> DLQ1["cola_recibos_nomina_dlq"]
+        Q2 -.->|"NACK"| DLX2{{"rh_auditoria_dlx"}} --> DLQ2["cola_auditoria_rh_dlq"]
+    end
+
+    S5 --- DB5[("servicio_5.db")]
+    S6 --- DB6[("servicio_6.db")]

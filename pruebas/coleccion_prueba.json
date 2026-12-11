@@ -1,0 +1,35 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "Proyecto SOA - Recursos Humanos",
+  "dateExported": "2026-12-01",
+  "requests": [
+    {
+      "name": "1. Happy Path - Procesar Nomina",
+      "url": "http://localhost:8003/nominas/procesar",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"empleado_id\": 1,\n  \"periodo_id\": 1,\n  \"simular_fallo_pago\": false\n}"
+      }
+    },
+    {
+      "name": "2. Rollback Distribuido - Fallo de Pago",
+      "url": "http://localhost:8003/nominas/procesar",
+      "method": "POST",
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"empleado_id\": 2,\n  \"periodo_id\": 2,\n  \"simular_fallo_pago\": true\n}"
+      }
+    },
+    {
+      "name": "2b. Verificar Periodo Compensado (DISPONIBLE)",
+      "url": "http://localhost:8001/periodos/2",
+      "method": "GET"
+    },
+    {
+      "name": "4. Tolerancia a Fallos - Forzar Mensaje a DLQ",
+      "url": "http://localhost:8003/pruebas/enviar-mensaje-dlq",
+      "method": "POST"
+    }
+  ]
+}

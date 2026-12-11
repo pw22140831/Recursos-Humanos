@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Recursos Humanos — Nómina y Personal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+
+  <!-- Barra Superior -->
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg">RH</div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">Portal de Recursos Humanos</h1>
+          <p class="text-xs text-slate-400">Administración de Personal y Dispersión de Nómina</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="badgeConexion" class="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          Verificando módulos...
+        </span>
+        <button onclick="cargarTodo()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+          Actualizar datos
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- Notificación Global -->
+    <div id="alerta" class="hidden p-4 rounded-xl border text-sm font-medium shadow-sm"></div>
+
+    <!-- Tarjetas Resumen -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-400 uppercase">Colaboradores Activos</p>
+        <p id="kpiEmpleados" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-400 uppercase">Pagos Dispersados</p>
+        <p id="kpiPagados" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-400 uppercase">Comprobantes Emitidos</p>
+        <p id="kpiRecibos" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECCIÓN 1: GESTIÓN DE EMPLEADOS (ALTA, LISTA, EDITAR/BORRAR) -->
+    <!-- ========================================================= -->
+    <section class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-6">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">1. Gestión de Colaboradores</h2>
+        <p class="text-xs text-slate-500">Registra nuevos integrantes en la plantilla o edita y elimina los existentes.</p>
+      </div>
+
+      <!-- Formulario de Alta -->
+      <form onsubmit="crearEmpleado(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre Completo</label>
+          <input type="text" id="empNombre" required placeholder="Ej. Laura Jiménez Soto"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Puesto</label>
+          <input type="text" id="empPuesto" required placeholder="Ej. Analista Contable"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Departamento</label>
+          <select id="empDepto" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Operaciones">Operaciones</option>
+            <option value="Finanzas">Finanzas</option>
+            <option value="Recursos Humanos">Recursos Humanos</option>
+            <option value="Tecnología">Tecnología</option>
+            <option value="Ventas">Ventas</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Salario Diario ($)</label>
+          <input type="number" id="empSalarioDiario" required min="1" step="any" value="800"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Días Trabajados</label>
+          <input type="number" id="empDias" required min="1" max="31" step="1" value="15"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-4">
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cuenta CLABE Interbancaria</label>
+          <input type="text" id="empClabe" required value="012180001234567890"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-2">
+          <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow-sm transition">
+            + Agregar Colaborador
+          </button>
+        </div>
+      </form>
+
+      <!-- Tabla de Empleados con Editar y Eliminar -->
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-slate-700">Plantilla Laboral Registrada</h3>
+          <input type="text" id="buscarEmpleados" oninput="renderTablaEmpleados()" placeholder="Buscar empleado por nombre o ID..."
+            class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+              <tr>
+                <th class="px-3 py-2.5">ID</th>
+                <th class="px-3 py-2.5">Nombre Completo</th>
+                <th class="px-3 py-2.5">Puesto / Área</th>
+                <th class="px-3 py-2.5">Salario Diario</th>
+                <th class="px-3 py-2.5">Días</th>
+                <th class="px-3 py-2.5">Sueldo Quincenal</th>
+                <th class="px-3 py-2.5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaEmpleados" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECCIÓN 2: DISPERSIÓN DE NÓMINA Y PERIODOS POR EMPLEADO   -->
+    <!-- ========================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Formulario de Dispersión de Pago -->
+      <section class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-1">2. Dispersar Pago de Nómina</h2>
+        <p class="text-xs text-slate-500 mb-5">El estatus de cada quincena se administra de forma individual por colaborador.</p>
+
+        <form onsubmit="procesarNomina(event)" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Colaborador</label>
+              <select id="selectEmpleado" onchange="alCambiarEmpleado()" required
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Cargando plantilla...</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Periodo Quincenal Disponible</label>
+              <select id="selectPeriodo" required
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Cargando quincenas...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Bono Adicional (MXN)</label>
+              <input type="number" id="inputBono" value="0" min="0" step="any" oninput="actualizarResumenSalario()"
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+              <span class="block text-[11px] text-slate-500">Total a Dispersar</span>
+              <span id="lblTotalEstimado" class="text-sm font-bold text-slate-800">$0.00 MXN</span>
+            </div>
+
+            <button type="submit" id="btnPagar"
+              class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm transition text-sm">
+              Dispersar Nómina
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Estado de Periodos del Colaborador Seleccionado -->
+      <section class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-0.5">Periodos del Colaborador</h3>
+        <p id="subtituloPeriodosEmpleado" class="text-xs text-indigo-600 font-medium mb-3">Selecciona un colaborador</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b">
+              <tr>
+                <th class="px-2 py-2">Quincena</th>
+                <th class="px-2 py-2 text-right">Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPeriodos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECCIÓN 3: COMPROBANTES, HISTORIAL Y BITÁCORA             -->
+    <!-- ========================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Comprobantes Emitidos -->
+      <section class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Comprobantes de Nómina</h3>
+            <p class="text-xs text-slate-500">Recibos timbrados por colaborador</p>
+          </div>
+          <input type="text" id="buscarRecibos" oninput="renderRecibos()" placeholder="Buscar por nombre o folio..."
+            class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="overflow-x-auto max-h-64">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="px-3 py-2">Folio</th>
+                <th class="px-3 py-2">Colaborador</th>
+                <th class="px-3 py-2 text-right">Monto Neto</th>
+              </tr>
+            </thead>
+            <tbody id="tablaRecibos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Historial de Transferencias -->
+      <section class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Historial de Transferencias</h3>
+            <p class="text-xs text-slate-500">Movimientos bancarios registrados</p>
+          </div>
+          <input type="text" id="buscarPagos" oninput="renderPagos()" placeholder="Buscar por nombre o ID..."
+            class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="overflow-x-auto max-h-64">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="px-3 py-2">Ref.</th>
+                <th class="px-3 py-2">Colaborador</th>
+                <th class="px-3 py-2">Monto</th>
+                <th class="px-3 py-2 text-right">Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPagos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bitácora de Control Interno -->
+    <section class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Bitácora de Control Interno</h3>
+          <p class="text-xs text-slate-500">Registro histórico de movimientos autorizados en Recursos Humanos</p>
+        </div>
+        <input type="text" id="buscarAuditoria" oninput="renderAuditoria()" placeholder="Buscar por nombre, ID o movimiento..."
+          class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="overflow-x-auto max-h-64">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+            <tr>
+              <th class="px-3 py-2">Registro</th>
+              <th class="px-3 py-2">Colaborador</th>
+              <th class="px-3 py-2">Movimiento</th>
+              <th class="px-3 py-2">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tablaAuditoria" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal para Editar Empleado -->
+  <div id="modalEditar" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-800 mb-4">Editar Datos del Colaborador</h3>
+      <form onsubmit="guardarEdicionEmpleado(event)" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre Completo</label>
+          <input type="text" id="editNombre" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Puesto</label>
+            <input type="text" id="editPuesto" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Departamento</label>
+            <input type="text" id="editDepto" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Salario Diario ($)</label>
+            <input type="number" id="editSalarioDiario" required min="1" step="any" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Días Trabajados</label>
+            <input type="number" id="editDias" required min="1" max="31" step="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">CLABE Interbancaria</label>
+          <input type="text" id="editClabe" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="cerrarModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API = {
+      periodos: "http://127.0.0.1:8001",
+      empleados: "http://127.0.0.1:8002",
+      orquestador: "http://127.0.0.1:8003",
+      pagos: "http://127.0.0.1:8004",
+      recibos: "http://127.0.0.1:8005",
+      auditoria: "http://127.0.0.1:8006"
+    };
+
+    let listaEmpleados = [];
+    let listaPeriodos = [];
+    let listaPagos = [];
+    let listaRecibos = [];
+    let listaAuditoria = [];
+
+    function formatoMoneda(valor) {
+      const num = Number(valor || 0);
+      return "$" + num.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function nombreEmpleadoPorId(id) {
+      const emp = listaEmpleados.find(e => Number(e.id) === Number(id));
+      return emp ? emp.nombre : `Colaborador #${id || "1"}`;
+    }
+
+    async function fetchLista(urls) {
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (Array.isArray(json)) return json;
+          if (json && typeof json === "object") {
+            const primeraLista = Object.values(json).find(v => Array.isArray(v));
+            if (primeraLista) return primeraLista;
+          }
+        } catch {}
+      }
+      return [];
+    }
+
+    function mostrarAlerta(mensaje, esError = false) {
+      const box = document.getElementById("alerta");
+      box.textContent = mensaje;
+      box.className = `p-4 rounded-xl border text-sm font-medium shadow-sm ${
+        esError
+          ? "bg-rose-50 border-rose-200 text-rose-800"
+          : "bg-emerald-50 border-emerald-200 text-emerald-800"
+      }`;
+      box.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function alCambiarEmpleado() {
+      actualizarResumenSalario();
+      renderPeriodosPorEmpleado();
+    }
+
+    function actualizarResumenSalario() {
+      const empId = Number(document.getElementById("selectEmpleado").value);
+      const bono = Number(document.getElementById("inputBono").value || 0);
+      const emp = listaEmpleados.find(e => Number(e.id) === empId);
+      const base = emp ? Number(emp.salario_base || (emp.salario_diario * (emp.dias_trabajados || 15))) : 0;
+      document.getElementById("lblTotalEstimado").textContent = `${formatoMoneda(base + bono)} MXN`;
+    }
+
+    function renderPeriodosPorEmpleado() {
+      const empId = Number(document.getElementById("selectEmpleado").value);
+      const emp = listaEmpleados.find(e => Number(e.id) === empId);
+      document.getElementById("subtituloPeriodosEmpleado").textContent = emp
+        ? `Estado de quincenas para: ${emp.nombre}`
+        : "Selecciona un colaborador";
+
+      const periodosPagadosAEmpleado = new Set(
+        listaPagos
+          .filter(p => Number(p.empleado_id) === empId && (p.estado || "AUTORIZADO") === "AUTORIZADO")
+          .map(p => Number(p.periodo_id))
+      );
+
+      const disponiblesParaEmpleado = listaPeriodos.filter(p => !periodosPagadosAEmpleado.has(Number(p.id)));
+      const selP = document.getElementById("selectPeriodo");
+      const btn = document.getElementById("btnPagar");
+
+      if (emp && disponiblesParaEmpleado.length > 0) {
+        selP.innerHTML = disponiblesParaEmpleado.map(p => `<option value="${p.id}">${p.nombre}</option>`).join("");
+        btn.disabled = false;
+        btn.textContent = "Dispersar Nómina";
+        btn.className = "w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm transition text-sm";
+      } else {
+        selP.innerHTML = `<option value="">Todas las quincenas pagadas a este colaborador</option>`;
+        btn.disabled = true;
+        btn.textContent = "Sin quincenas pendientes";
+        btn.className = "w-full bg-slate-300 text-slate-600 font-semibold py-2.5 px-4 rounded-lg cursor-not-allowed text-sm";
+      }
+
+      document.getElementById("tablaPeriodos").innerHTML = listaPeriodos.map(p => {
+        const esPagada = periodosPagadosAEmpleado.has(Number(p.id));
+        return `
+          <tr>
+            <td class="px-2 py-2.5">
+              <div class="font-medium text-slate-800">${p.nombre}</div>
+              <div class="text-[11px] text-slate-400">${p.fecha_inicio || ""} al ${p.fecha_fin || ""}</div>
+            </td>
+            <td class="px-2 py-2.5 text-right">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                esPagada
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-indigo-100 text-indigo-700"
+              }">
+                ${esPagada ? "Pagado" : "Disponible"}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function cargarTodo() {
+      let activos = 0;
+      for (const u of Object.values(API)) {
+        try {
+          const r = await fetch(`${u}/health`);
+          if (r.ok || r.status === 404) activos++;
+        } catch {}
+      }
+      const badge = document.getElementById("badgeConexion");
+      badge.textContent = activos === 6 ? "Servicios en línea (6/6)" : `Módulos activos: ${activos}/6`;
+
+      // 1. Empleados
+      listaEmpleados = await fetchLista([`${API.empleados}/empleados`]);
+      const sel = document.getElementById("selectEmpleado");
+      const empAnterior = sel.value;
+
+      sel.innerHTML = listaEmpleados.length
+        ? listaEmpleados.map(e => {
+            const diario = Number(e.salario_diario || (e.salario_base / 15) || 0);
+            const quincenal = Number(e.salario_base || diario * 15);
+            return `<option value="${e.id}">${e.nombre} — Diario: ${formatoMoneda(diario)} (Quincena: ${formatoMoneda(quincenal)})</option>`;
+          }).join("")
+        : `<option value="">Sin colaboradores registrados</option>`;
+
+      if (empAnterior && listaEmpleados.some(e => String(e.id) === String(empAnterior))) {
+        sel.value = empAnterior;
+      }
+
+      renderTablaEmpleados();
+
+      // 2. Periodos
+      listaPeriodos = await fetchLista([`${API.periodos}/periodos`]);
+
+      // 3. Pagos
+      listaPagos = await fetchLista([
+        `${API.pagos}/pagos`,
+        `${API.pagos}/transferencias`,
+        `${API.pagos}/historial`
+      ]);
+      renderPagos();
+      alCambiarEmpleado();
+
+      // 4. Recibos
+      listaRecibos = await fetchLista([
+        `${API.recibos}/recibos`,
+        `${API.recibos}/comprobantes`
+      ]);
+      renderRecibos();
+
+      // 5. Auditoría / Bitácora
+      listaAuditoria = await fetchLista([
+        `${API.auditoria}/auditoria`,
+        `${API.auditoria}/auditorias`,
+        `${API.auditoria}/bitacora`,
+        `${API.auditoria}/logs`
+      ]);
+      renderAuditoria();
+    }
+
+    function renderTablaEmpleados() {
+      document.getElementById("kpiEmpleados").textContent = listaEmpleados.length;
+      const q = (document.getElementById("buscarEmpleados").value || "").toLowerCase();
+      const filtrados = listaEmpleados.filter(e =>
+        String(e.id).includes(q) ||
+        (e.nombre || "").toLowerCase().includes(q) ||
+        (e.puesto || "").toLowerCase().includes(q)
+      );
+
+      document.getElementById("tablaEmpleados").innerHTML = filtrados.map(e => {
+        const diario = Number(e.salario_diario || (e.salario_base / 15) || 0);
+        const dias = Number(e.dias_trabajados || 15);
+        const quincenal = Number(e.salario_base || diario * dias);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 font-mono text-slate-500">#${e.id}</td>
+            <td class="px-3 py-2.5 font-semibold text-slate-800">${e.nombre}</td>
+            <td class="px-3 py-2.5">
+              <div>${e.puesto}</div>
+              <div class="text-[11px] text-slate-400">${e.departamento || "General"}</div>
+            </td>
+            <td class="px-3 py-2.5 font-medium text-slate-700">${formatoMoneda(diario)} / día</td>
+            <td class="px-3 py-2.5">${dias} días</td>
+            <td class="px-3 py-2.5 font-semibold text-indigo-700">${formatoMoneda(quincenal)}</td>
+            <td class="px-3 py-2.5 text-right space-x-1">
+              <button type="button" onclick="abrirModalEditar(${e.id})" class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 font-medium">
+                Editar
+              </button>
+              <button type="button" onclick="eliminarEmpleado(${e.id}, '${e.nombre.replace(/'/g, "")}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-medium">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">Sin colaboradores registrados.</td></tr>`;
+    }
+
+    function renderRecibos() {
+      document.getElementById("kpiRecibos").textContent = listaRecibos.length;
+      const q = (document.getElementById("buscarRecibos").value || "").toLowerCase();
+      const filtrados = listaRecibos.filter(r => {
+        const nombre = (r.empleado_nombre || nombreEmpleadoPorId(r.empleado_id)).toLowerCase();
+        const folio = String(r.folio_timbrado || r.folio || r.uuid || r.id || "").toLowerCase();
+        return nombre.includes(q) || folio.includes(q) || String(r.empleado_id || "").includes(q);
+      });
+
+      document.getElementById("tablaRecibos").innerHTML = filtrados.map((r, idx) => {
+        const folio = r.folio_timbrado || r.folio || r.uuid || `CFDI-${String(r.id || idx + 1).padStart(4, "0")}`;
+        const nombre = r.empleado_nombre || nombreEmpleadoPorId(r.empleado_id);
+        const monto = r.monto_neto ?? r.monto_total ?? r.monto ?? r.salario_neto ?? 0;
+        return `
+          <tr>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-600">${folio}</td>
+            <td class="px-3 py-2 font-medium text-slate-800">${nombre}</td>
+            <td class="px-3 py-2 text-right font-semibold text-emerald-700">${formatoMoneda(monto)}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="3" class="px-3 py-4 text-center text-slate-400">Sin comprobantes registrados.</td></tr>`;
+    }
+
+    function renderPagos() {
+      const autorizados = listaPagos.filter(p => (p.estado || "AUTORIZADO") === "AUTORIZADO").length;
+      document.getElementById("kpiPagados").textContent = autorizados;
+
+      const q = (document.getElementById("buscarPagos").value || "").toLowerCase();
+      const filtrados = listaPagos.filter(p => {
+        const nombre = (p.empleado_nombre || nombreEmpleadoPorId(p.empleado_id)).toLowerCase();
+        const ref = String(p.referencia_spei || p.id || "").toLowerCase();
+        return nombre.includes(q) || ref.includes(q) || String(p.empleado_id || "").includes(q);
+      });
+
+      document.getElementById("tablaPagos").innerHTML = filtrados.map((p, idx) => {
+        const ref = p.referencia_spei || `#${p.id || idx + 1}`;
+        const nombre = p.empleado_nombre || nombreEmpleadoPorId(p.empleado_id);
+        const monto = p.monto ?? p.monto_total ?? 0;
+        const estado = p.estado || "AUTORIZADO";
+        return `
+          <tr>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${ref}</td>
+            <td class="px-3 py-2 font-medium text-slate-800">${nombre}</td>
+            <td class="px-3 py-2">${formatoMoneda(monto)}</td>
+            <td class="px-3 py-2 text-right">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                estado === "AUTORIZADO" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+              }">${estado}</span>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">Sin transferencias registradas.</td></tr>`;
+    }
+
+    function renderAuditoria() {
+      const q = (document.getElementById("buscarAuditoria").value || "").toLowerCase();
+      const filtrados = listaAuditoria.filter(a => {
+        const nombre = (a.empleado_nombre || nombreEmpleadoPorId(a.empleado_id)).toLowerCase();
+        const texto = `${a.id || ""} ${nombre} ${a.tipo_evento || ""} ${a.evento || ""} ${a.detalle || ""} ${a.referencia || ""}`.toLowerCase();
+        return texto.includes(q);
+      });
+
+      document.getElementById("tablaAuditoria").innerHTML = filtrados.map((a, idx) => {
+        const nombre = a.empleado_nombre || (a.empleado_id ? nombreEmpleadoPorId(a.empleado_id) : "Sistema RH");
+        const evento = a.tipo_evento || a.evento || a.accion || "Dispersión de Nómina";
+        const detalle = a.detalle || a.mensaje || (a.monto ? `Pago aplicado por ${formatoMoneda(a.monto)}` : "Movimiento registrado correctamente");
+        return `
+          <tr>
+            <td class="px-3 py-2 font-mono text-slate-500">#${a.id || idx + 1}</td>
+            <td class="px-3 py-2 font-medium text-slate-800">${nombre}</td>
+            <td class="px-3 py-2 text-indigo-700 font-medium">${evento}</td>
+            <td class="px-3 py-2 text-slate-600">${detalle}</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">Sin movimientos en bitácora.</td></tr>`;
+    }
+
+    async function procesarNomina(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnPagar");
+      btn.disabled = true;
+      btn.textContent = "Procesando abono...";
+
+      const payload = {
+        empleado_id: Number(document.getElementById("selectEmpleado").value),
+        periodo_id: Number(document.getElementById("selectPeriodo").value),
+        bono: Number(document.getElementById("inputBono").value || 0),
+        simular_fallo_pago: false
+      };
+
+      try {
+        const res = await fetch(`${API.orquestador}/nominas/procesar`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          mostrarAlerta(data.detail || "La institución bancaria rechazó el movimiento. El periodo sigue disponible.", true);
+        } else {
+          mostrarAlerta("Confirmación: Nómina dispersada exitosamente y marcada como pagada para este colaborador.");
+          document.getElementById("inputBono").value = 0;
+        }
+      } catch {
+        mostrarAlerta("No se pudo conectar con el servicio central de nómina.", true);
+      } finally {
+        await cargarTodo();
+        setTimeout(cargarTodo, 1500);
+      }
+    }
+
+    async function crearEmpleado(e) {
+      e.preventDefault();
+      const payload = {
+        nombre: document.getElementById("empNombre").value,
+        puesto: document.getElementById("empPuesto").value,
+        departamento: document.getElementById("empDepto").value,
+        salario_diario: Number(document.getElementById("empSalarioDiario").value),
+        dias_trabajados: Number(document.getElementById("empDias").value),
+        clabe: document.getElementById("empClabe").value,
+        activo: true
+      };
+
+      const res = await fetch(`${API.empleados}/empleados`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        mostrarAlerta(`Colaborador ${payload.nombre} agregado correctamente a la plantilla.`);
+        e.target.reset();
+        document.getElementById("empSalarioDiario").value = 800;
+        document.getElementById("empDias").value = 15;
+        document.getElementById("empClabe").value = "012180001234567890";
+        cargarTodo();
+      } else {
+        mostrarAlerta("No se pudo registrar al colaborador.", true);
+      }
+    }
+
+    function abrirModalEditar(id) {
+      const emp = listaEmpleados.find(e => Number(e.id) === Number(id));
+      if (!emp) return;
+      document.getElementById("editId").value = emp.id;
+      document.getElementById("editNombre").value = emp.nombre;
+      document.getElementById("editPuesto").value = emp.puesto;
+      document.getElementById("editDepto").value = emp.departamento || "Operaciones";
+      document.getElementById("editSalarioDiario").value = emp.salario_diario || (emp.salario_base / 15);
+      document.getElementById("editDias").value = emp.dias_trabajados || 15;
+      document.getElementById("editClabe").value = emp.clabe || "012180001234567890";
+      document.getElementById("modalEditar").classList.remove("hidden");
+    }
+
+    function cerrarModal() {
+      document.getElementById("modalEditar").classList.add("hidden");
+    }
+
+    async function guardarEdicionEmpleado(e) {
+      e.preventDefault();
+      const id = document.getElementById("editId").value;
+      const payload = {
+        nombre: document.getElementById("editNombre").value,
+        puesto: document.getElementById("editPuesto").value,
+        departamento: document.getElementById("editDepto").value,
+        salario_diario: Number(document.getElementById("editSalarioDiario").value),
+        dias_trabajados: Number(document.getElementById("editDias").value),
+        clabe: document.getElementById("editClabe").value
+      };
+
+      const res = await fetch(`${API.empleados}/empleados/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        cerrarModal();
+        mostrarAlerta("Datos del colaborador actualizados correctamente.");
+        cargarTodo();
+      } else {
+        mostrarAlerta("Error al actualizar el colaborador.", true);
+      }
+    }
+
+    async function eliminarEmpleado(id, nombre) {
+      if (!confirm(`¿Deseas eliminar a ${nombre} de la plantilla laboral?`)) return;
+      const res = await fetch(`${API.empleados}/empleados/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        mostrarAlerta(`Colaborador ${nombre} eliminado.`);
+        cargarTodo();
+      } else {
+        mostrarAlerta("No se pudo eliminar al colaborador.", true);
+      }
+    }
+
+    cargarTodo();
+  </script>
+</body>
+</html>
